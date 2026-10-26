@@ -1,0 +1,73 @@
+name: Release
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: echo-anchor-release-${{ github.event.release.tag_name }}
+  cancel-in-progress: false
+
+jobs:
+  build-and-attach:
+    name: Build, verify, attach GitHub assets
+    if: github.event_name == 'release' && github.event.action == 'published' && github.event.repository.fork == false
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Check out the published tag
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.release.tag_name }}
+          persist-credentials: false
+
+      - name: Set up Java 25
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+
+      - name: Cache Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Validate wrapper
+        uses: gradle/actions/wrapper-validation@v4
+
+      - name: Build and run regression tests
+        run: ./gradlew --no-daemon clean test build stageJar
+
+      - name: Validate generated assets
+        run: python3 tools/assets/validate_assets.py
+
+      - name: Verify release tag, metadata and exact runtime artifact
+        id: artifact
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          RELEASE_PRERELEASE: ${{ github.event.release.prerelease }}
+          RELEASE_COMMIT: ${{ github.sha }}
+        run: python3 tools/release/validate_release.py --tag "$RELEASE_TAG" --prerelease "$RELEASE_PRERELEASE" --commit "$RELEASE_COMMIT"
+
+      - name: Attach identical JAR and checksum to this GitHub Release
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          RELEASE_JAR: ${{ steps.artifact.outputs.jar }}
+        run: python3 tools/release/attach_github_assets.py
+
+      - name: Create the same version on the existing unlisted Modrinth project
+        env:
+          MODRINTH_PROJECT_ID: ${{ vars.MODRINTH_PROJECT_ID }}
+          MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          RELEASE_JAR: ${{ steps.artifact.outputs.jar }}
+        run: python3 tools/release/publish_modrinth.py

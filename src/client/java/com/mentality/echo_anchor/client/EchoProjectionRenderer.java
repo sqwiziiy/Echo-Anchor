@@ -2,6 +2,7 @@ package com.mentality.echo_anchor.client;
 
 import com.mentality.echo_anchor.EchoProjectionEntity;
 import com.mentality.echo_anchor.EchoAnchorMod;
+import com.mentality.echo_anchor.core.TrailPoint;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import net.minecraft.client.model.player.PlayerModel;
@@ -41,9 +42,9 @@ public final class EchoProjectionRenderer extends EntityRenderer<EchoProjectionE
         state.xRot = Mth.lerp(partialTicks, entity.getXRot(), entity.getReplayPitch());
         state.walkAnimationPos = Mth.lerp(partialTicks, entity.getOldWalkPosition(), entity.getWalkPosition());
         state.walkAnimationSpeed = entity.getWalkSpeed();
-        state.crouching = entity.hasReplayPose(com.mentality.echo_anchor.core.TrailPoint.CROUCHING);
-        state.swimming = entity.hasReplayPose(com.mentality.echo_anchor.core.TrailPoint.SWIMMING);
-        state.fallFlying = entity.hasReplayPose(com.mentality.echo_anchor.core.TrailPoint.FALL_FLYING);
+        state.crouching = entity.hasReplayPose(TrailPoint.CROUCHING);
+        state.swimming = entity.hasReplayPose(TrailPoint.SWIMMING);
+        state.fallFlying = entity.hasReplayPose(TrailPoint.FALL_FLYING);
         state.skin = DefaultPlayerSkin.get(entity.getSkinOwner());
     }
 
@@ -63,8 +64,12 @@ public final class EchoProjectionRenderer extends EntityRenderer<EchoProjectionE
         playerModelState.yRot = state.yRot;
         playerModelState.xRot = state.xRot;
         playerModelState.walkAnimationPos = state.walkAnimationPos;
-        playerModelState.walkAnimationSpeed = state.walkAnimationSpeed;
-        playerModelState.speedValue = state.walkAnimationSpeed;
+        playerModelState.walkAnimationSpeed = Mth.clamp(Float.isFinite(state.walkAnimationSpeed) ? state.walkAnimationSpeed : 0.0F, 0.0F, 1.0F);
+        // Minecraft 26.3's HumanoidModel divides each limb swing by speedValue.
+        // Tying the divisor to walk speed made 0 / 0 at idle, yielding NaN limb rotations
+        // and silently dropping both arm and leg geometry from the submitted model.
+        playerModelState.speedValue = TrailPoint.HUMANOID_MODEL_SPEED_VALUE;
+        playerModelState.isSpectator = false;
         playerModelState.isCrouching = state.crouching;
         playerModelState.isVisuallySwimming = state.swimming;
         playerModelState.isFallFlying = state.fallFlying;

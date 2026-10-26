@@ -8,7 +8,7 @@ A lethal hit can start a rewind when enough safe route is available. Bypass-invu
 
 ## Install and play
 
-Use Fabric Loader 0.19.5+, Minecraft 26.3, Java 25+, and Fabric API `0.165.0+26.3`. Fabric API is a required external dependency and is not bundled in the mod JAR. Install `dist/EchoAnchor-2.0.0-beta.3+mc26.3-fabric.jar` in the `mods` folder.
+Use Fabric Loader 0.19.5+, Minecraft 26.3, Java 25+, and Fabric API `0.165.0+26.3`. Fabric API is a required external dependency and is not bundled in the mod JAR. Install the released Echo Anchor JAR in the `mods` folder on both the client and server. The beta.5 candidate is `dist/EchoAnchor-2.0.0-beta.5+mc26.3-fabric.jar`.
 
 Use a crafting table and the recipe book to make the Anchor. The three recipes unlock as you acquire Iron Ingots, Ancient City Echo Shards, and an Echo Core respectively. The survival chain uses only vanilla materials plus two new stackable components:
 
@@ -20,7 +20,7 @@ Use a crafting table and the recipe book to make the Anchor. The three recipes u
 
 The last recipe intentionally replaces the old direct recipe, while keeping the `echo_anchor:echo_anchor` item ID. Right-click to begin recording, then right-click again to rewind. The world becomes grayscale during the reverse trip; when the server confirms arrival at the recorded origin, normal color returns and one translucent player-shaped decoy replays the route for six seconds. The decoy tracks the recorded body and head yaw independently, pitch, movement animation and crouching/swimming/fall-flying pose; intentional strafing and backward movement retain the player's recorded facing. Attacks, block breaking, hand swings and held-item/equipment rendering are not replayed. Only a small particle trail accompanies the actual player during rewind. The old `echo_projection` item ID is retained for saved stacks but hidden from creative inventory; it is not a second tool. The compact synchronized timeline appears above the hotbar when active. Press **O** to toggle the HUD and **P** to cycle particles Off / Low / Normal / High; Low also enables reduced-motion particle sizing. `rewindGrayscale=true` controls the local black-and-white effect. These options are stored in `config/echo_anchor/client.properties`.
 
-Stage 02.3 is `2.0.0-beta.4` for Minecraft 26.3. JEI is used only in the isolated test profile to verify recipes and is not required by the mod.
+Echo Anchor `2.0.0-beta.5` targets Minecraft 26.3 only. JEI is optional and was used only in the isolated test profile to verify recipes; it is not required by the mod. MCPFabric is a development-only QA tool and is not bundled or required. Multiplayer and shader compatibility have not been verified for this beta. Source and issue tracker: [GitHub](https://github.com/sqwiziiy/echo-anchor). This project uses Codex-assisted code implementation and asset generation; the original game design and playtesting were supplied by sqwiziiy. See [asset credits](docs/ASSET_CREDITS.md) and the [Stage 03 test report](docs/TEST_REPORT_STAGE_03.md). Licensed under GPL-3.0-only.
 
 ## Build and verify
 
@@ -30,4 +30,4 @@ python3 tools/assets/validate_assets.py
 ./gradlew runClient
 ```
 
-The staged JAR is `dist/EchoAnchor-2.0.0-beta.3+mc26.3-fabric.jar`. See [Stage 02.2 design](docs/STAGE_02_2_DESIGN.md), [test report](docs/TEST_REPORT_STAGE_02_2.md), [showcase](docs/SHOWCASE.md), and [architecture](docs/ARCHITECTURE.md). Original artwork and seven procedural mono Ogg Vorbis cues can be rebuilt using `python3 tools/assets/generate_assets.py`; details and palette are in [asset pipeline](docs/ASSET_PIPELINE.md) and [asset credits](docs/ASSET_CREDITS.md).
+The staged JAR is written to `dist/`. See [release notes](docs/RELEASE_NOTES_BETA_5.md), [release checklist](docs/RELEASING.md), [test report](docs/TEST_REPORT_STAGE_03.md), [showcase](docs/SHOWCASE.md), and [architecture](docs/ARCHITECTURE.md). Original artwork and seven procedural mono Ogg Vorbis cues can be rebuilt using `python3 tools/assets/generate_assets.py`; details and palette are in [asset pipeline](docs/ASSET_PIPELINE.md) and [asset credits](docs/ASSET_CREDITS.md).

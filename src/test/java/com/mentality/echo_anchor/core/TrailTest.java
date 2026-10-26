@@ -92,6 +92,16 @@ class TrailTest {
         assertEquals(1.0F, end.walkSpeed());
     }
 
+    @Test void idleHumanoidLimbAnimationKeepsFiniteModelDivisorAndZeroSwing() {
+        float idleWalkSpeed = 0.0F;
+        assertEquals(1.0F, TrailPoint.HUMANOID_MODEL_SPEED_VALUE);
+        assertEquals(0.0F, idleWalkSpeed / TrailPoint.HUMANOID_MODEL_SPEED_VALUE);
+        assertTrue(Float.isFinite(idleWalkSpeed / TrailPoint.HUMANOID_MODEL_SPEED_VALUE));
+
+        TrailPoint invalid = new TrailPoint(0, 0, 0, 0, 0, 0, 0, Float.NaN, 0, 0);
+        assertEquals(0.0F, TrailPoint.lerp(invalid, invalid, 0.5).walkSpeed());
+    }
+
     @Test void wrapsHalfTurnConsistentlyAndKeepsFlagsWithinRecordedBits() {
         assertEquals(-90.0F, TrailPoint.angleLerp(0, 180, 0.5F));
         TrailPoint sample = new TrailPoint(0, 0, 0, 0, 0, 0, 0, 0, 31, 0);

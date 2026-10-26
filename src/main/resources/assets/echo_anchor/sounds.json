@@ -1,0 +1,8 @@
+{
+  "anchor_place": { "sounds": [{ "name": "echo_anchor:anchor_place", "volume": 0.65 }] },
+  "rewind_start": { "sounds": [{ "name": "echo_anchor:rewind_start", "volume": 0.7 }] },
+  "rewind_tick": { "sounds": [{ "name": "echo_anchor:rewind_tick", "volume": 0.35 }] },
+  "rewind_finish": { "sounds": [{ "name": "echo_anchor:rewind_finish", "volume": 0.7 }] },
+  "rescue": { "sounds": [{ "name": "echo_anchor:rescue", "volume": 0.7 }] },
+  "echo_dissolve": { "sounds": [{ "name": "echo_anchor:echo_dissolve", "volume": 0.5 }] }
+}

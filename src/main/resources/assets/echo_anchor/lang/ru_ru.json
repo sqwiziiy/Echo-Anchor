@@ -1,0 +1,10 @@
+{
+  "item.echo_anchor.echo_anchor": "Якорь эха",
+  "echo_anchor.status.started": "Якорь эха записывает путь (16 с)",
+  "echo_anchor.status.rewinding": "Перемотка по вашему следу…",
+  "echo_anchor.status.finished": "Перемотка завершена. Перезарядка: 45 с",
+  "echo_anchor.status.expired": "Эхо рассеялось; заряд якоря израсходован.",
+  "echo_anchor.status.cooldown": "Якорь эха перезаряжается: %s с",
+  "echo_anchor.status.unsafe": "Перемотка остановлена: путь перекрыт или небезопасен.",
+  "echo_anchor.status.cancelled": "Якорь эха отменён: условия перемещения изменились."
+}

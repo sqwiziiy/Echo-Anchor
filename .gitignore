@@ -1,0 +1,51 @@
+# Gradle and build outputs
+.gradle/
+build/
+
+# Local game runs, saves and logs
+run/
+world/
+worlds/
+logs/
+*.log
+
+# Reproducible packaged outputs stay local
+/dist/
+
+# IDE metadata and caches
+.idea/
+.vscode/
+*.iml
+.project
+.classpath
+.settings/
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+credentials
+credentials.*
+secrets/
+
+# Temporary files
+*.tmp
+*.swp
+*~
+.DS_Store
+Thumbs.db
+.netrc
+.git-credentials
+.npmrc
+*.token
+*.credentials
+id_rsa
+id_rsa.*
+id_ed25519
+id_ed25519.*

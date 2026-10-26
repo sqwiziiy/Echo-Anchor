@@ -1,0 +1,10 @@
+{
+  "item.echo_anchor.echo_anchor": "Echo Anchor",
+  "echo_anchor.status.started": "Echo Anchor recording started (16s)",
+  "echo_anchor.status.rewinding": "Rewinding through your trail…",
+  "echo_anchor.status.finished": "Rewind complete. Cooldown: 45s",
+  "echo_anchor.status.expired": "The echo faded; anchor charge consumed.",
+  "echo_anchor.status.cooldown": "Echo Anchor recharging: %s s",
+  "echo_anchor.status.unsafe": "Rewind stopped: the path ahead is blocked or unsafe.",
+  "echo_anchor.status.cancelled": "Echo Anchor cancelled: movement context changed."
+}

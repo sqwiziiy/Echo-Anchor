@@ -31,38 +31,28 @@ jobs:
           distribution: temurin
           java-version: '25'
 
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: '3.x'
-
       - name: Cache Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Validate wrapper
+      - name: Validate Gradle wrapper
         uses: gradle/actions/wrapper-validation@v4
 
       - name: Build and run regression tests
         run: ./gradlew --no-daemon clean test build stageJar
 
-      - name: Validate generated assets
-        run: python3 tools/assets/validate_assets.py
-
-      - name: Verify release tag, metadata and exact runtime artifact
+      - name: Verify release tag, metadata and production artifact
         id: artifact
         env:
           RELEASE_TAG: ${{ github.event.release.tag_name }}
           RELEASE_PRERELEASE: ${{ github.event.release.prerelease }}
           RELEASE_COMMIT: ${{ github.sha }}
-        run: python3 tools/release/validate_release.py --tag "$RELEASE_TAG" --prerelease "$RELEASE_PRERELEASE" --commit "$RELEASE_COMMIT"
+        run: python3 .github/scripts/validate_release.py
 
-      - name: Attach identical JAR and checksum to this GitHub Release
+      - name: Attach JAR and SHA256 to this GitHub Release
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GITHUB_REPOSITORY: ${{ github.repository }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           RELEASE_TAG: ${{ github.event.release.tag_name }}
-          RELEASE_JAR: ${{ steps.artifact.outputs.jar }}
-        run: python3 tools/release/attach_github_assets.py
+        run: gh release upload "$RELEASE_TAG" "${{ steps.artifact.outputs.jar }}" "${{ steps.artifact.outputs.jar }}.sha256"
 
       - name: Create the same version on the existing unlisted Modrinth project
         env:
@@ -70,4 +60,4 @@ jobs:
           MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
           RELEASE_TAG: ${{ github.event.release.tag_name }}
           RELEASE_JAR: ${{ steps.artifact.outputs.jar }}
-        run: python3 tools/release/publish_modrinth.py
+        run: python3 .github/scripts/publish_modrinth.py

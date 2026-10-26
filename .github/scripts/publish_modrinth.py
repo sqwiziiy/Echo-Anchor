@@ -1,0 +1,100 @@
+#!/usr/bin/env python3
+"""Publish the release JAR as an unlisted version on a configured Modrinth project."""
+
+import hashlib
+import json
+import os
+import urllib.error
+import urllib.parse
+import urllib.request
+import uuid
+from pathlib import Path
+
+api = "https://api.modrinth.com/v2"
+project_id = os.environ.get("MODRINTH_PROJECT_ID", "").strip()
+token = os.environ.get("MODRINTH_TOKEN", "")
+if not project_id or not token:
+    print("Modrinth upload skipped: configure both MODRINTH_PROJECT_ID and MODRINTH_TOKEN.")
+    raise SystemExit(0)
+
+tag = os.environ["RELEASE_TAG"]
+version = tag.removeprefix("v")
+jar = Path(os.environ["RELEASE_JAR"])
+payload = jar.read_bytes()
+sha512 = hashlib.sha512(payload).hexdigest()
+
+
+def request(url, method="GET", data=None, content_type="application/json"):
+    headers = {
+        "User-Agent": "sqwiziiy/echo-anchor/release-automation",
+        "Authorization": token,
+    }
+    if data is not None:
+        headers["Content-Type"] = content_type
+    req = urllib.request.Request(url, data=data, method=method, headers=headers)
+    try:
+        with urllib.request.urlopen(req, timeout=60) as response:
+            return response.status, response.read()
+    except urllib.error.HTTPError as error:
+        if error.code == 404:
+            return 404, error.read()
+        raise RuntimeError(f"Modrinth API request failed ({error.code})") from error
+
+
+status, data = request(f"{api}/project/{urllib.parse.quote(project_id, safe='')}")
+if status != 200:
+    raise SystemExit("configured Modrinth project could not be read")
+if json.loads(data).get("status") != "unlisted":
+    raise SystemExit("Modrinth project is not unlisted; refusing to publish or change visibility")
+
+version_url = f"{api}/project/{urllib.parse.quote(project_id, safe='')}/version/{urllib.parse.quote(version, safe='')}"
+status, data = request(version_url)
+if status == 200:
+    existing = json.loads(data)
+    hashes = [file.get("hashes", {}).get("sha512") for file in existing.get("files", [])]
+    if sha512 in hashes:
+        print(f"Modrinth already has identical version {version}; skipping duplicate upload.")
+        raise SystemExit(0)
+    raise SystemExit(f"Modrinth version {version} exists with different bytes; refusing replacement")
+
+metadata = {
+    "name": f"Echo Anchor {version}",
+    "version_number": version,
+    "changelog": f"See https://github.com/sqwiziiy/echo-anchor/releases/tag/{tag}",
+    "dependencies": [{"project_id": "P7dR8mSH", "dependency_type": "required"}],
+    "game_versions": ["26.3"],
+    "version_type": "beta" if "-" in version else "release",
+    "loaders": ["fabric"],
+    "featured": False,
+    "status": "unlisted",
+    "requested_status": "unlisted",
+    "project_id": project_id,
+    "file_parts": ["primary"],
+    "primary_file": "primary",
+    "environment": "client_and_server",
+}
+boundary = "----EchoAnchor" + uuid.uuid4().hex
+chunks = []
+
+
+def field(name, content_type, body, filename=None):
+    disposition = f'form-data; name="{name}"'
+    if filename:
+        disposition += f'; filename="{filename}"'
+    chunks.extend((
+        f"--{boundary}\r\nContent-Disposition: {disposition}\r\nContent-Type: {content_type}\r\n\r\n".encode(),
+        body,
+        b"\r\n",
+    ))
+
+
+field("data", "application/json", json.dumps(metadata, separators=(",", ":")).encode())
+field("primary", "application/java-archive", payload, jar.name)
+chunks.append(f"--{boundary}--\r\n".encode())
+status, data = request(f"{api}/version", "POST", b"".join(chunks), f"multipart/form-data; boundary={boundary}")
+if status != 200:
+    raise SystemExit("Modrinth rejected unlisted version creation")
+created = json.loads(data)
+if created.get("status") != "unlisted" or created.get("version_number") != version:
+    raise SystemExit("Modrinth did not confirm the requested unlisted version")
+print(f"Created unlisted Modrinth version {version}.")

@@ -1,7 +1,0 @@
-# Stage 02.3 design — pose-aware ghost replay
-
-Trail samples remain transient server memory in a 320-entry ring. Each sample now carries XYZ, body yaw, head yaw, pitch, vanilla walk-animation position/speed, and flags for on-ground, crouching, sprinting, swimming and fall-flying. Playback interpolates positions and animation continuously, chooses the shortest angular arc for both yaw values, and keeps head yaw relative to the body in the player model. It uses the route's recorded facing; movement direction never overrides intentional backward or sideways motion.
-
-The server remains authoritative for route sampling and entity pose. A single non-persistent, non-interactive projection per owner receives bounded SynchedEntityData updates; its renderer and vanilla player model stay client-only. The model supports standing, walking/running animation, crouch, swimming pose and fall-flying pose. Jump/fall trajectories are replayed through recorded Y positions and on-ground metadata. Attacks, block breaking, hand swings, held-item rendering, equipment, sleeping and exact fluid/crawl transitions are not replayed.
-
-JEI is installed only in `run/mcpfabric-test/mods/` for verification: JEI `31.17.0.94` for Fabric 26.3, MezzConfig `0.6.9`, and MezzConfig GUI `0.6.2`. None is a project dependency or included in the release JAR. Live UI, crafting, movement and screenshot observations are recorded in `docs/TEST_REPORT_STAGE_02_3.md`.

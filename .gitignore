@@ -12,6 +12,11 @@ logs/
 # Reproducible packaged outputs stay local
 /dist/
 
+# Internal development materials — local only
+/prompts/
+/tools/
+/docs/
+
 # IDE metadata and caches
 .idea/
 .vscode/

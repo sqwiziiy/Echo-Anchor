@@ -1,5 +1,9 @@
 {
   "item.echo_anchor.echo_anchor": "Echo Anchor",
+  "item.echo_anchor.resonant_alloy_ingot": "Resonant Alloy Ingot",
+  "tooltip.echo_anchor.resonant_alloy_ingot": "Amethyst-infused copper and iron alloy; used to forge an Echo Core.",
+  "item.echo_anchor.echo_core": "Echo Core",
+  "tooltip.echo_anchor.echo_core": "Ancient City echo shard bound in resonant alloy; required for an Echo Anchor.",
   "echo_anchor.status.started": "Echo Anchor recording started (16s)",
   "echo_anchor.status.rewinding": "Rewinding through your trail…",
   "echo_anchor.status.finished": "Rewind complete. Cooldown: 45s",

@@ -1,5 +1,7 @@
 # Echo Anchor showcase
 
-Use the Echo Anchor once to record for up to 16 seconds, then use it again to rewind. The result is a six-second full-body player-shaped spectral replay of the recorded route. The former `echo_projection` creative item was an internal visual token with no use action or recipe; its registry identity remains for old stacks, while new decoys are created automatically after rewind.
+Use the Echo Anchor once to record for up to 16 seconds, then use it again to rewind. The local world turns black-and-white during the two-second return; only when the real player reaches the recorded start does color return and the six-second full-body cyan/amethyst replay begin. A short trail of pale wisps follows the actual returning player. `rewindGrayscale=false` disables the visual effect for the local client.
 
-Visual confirmation is pending an actual Minecraft screenshot. See [Stage 02.1 test report](TEST_REPORT_STAGE_02_1.md) and [MCPFabric setup and QA](MCPFABRIC_SETUP_AND_QA.md).
+The previous direct Anchor recipe is replaced by an Echo Shard survival chain: two Resonant Alloy Ingots from amethyst, copper, redstone and iron; an Echo Core from one ingot, amethyst, gold, an Ancient City Echo Shard and an Ender Pearl; then the Anchor from the core, the second ingot, amethyst, copper and a Clock. The established item ID and cooldown saves are unchanged.
+
+Actual Minecraft captures and MCPFabric results are listed in the [Stage 02.2 test report](TEST_REPORT_STAGE_02_2.md). See the [design notes](STAGE_02_2_DESIGN.md) for the completion timeline and [MCPFabric setup and QA](MCPFABRIC_SETUP_AND_QA.md) for the isolated testing setup.

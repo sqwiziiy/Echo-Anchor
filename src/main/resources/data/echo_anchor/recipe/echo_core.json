@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": ["AMA", "GEG", " P "],
+  "key": {
+    "A": "minecraft:amethyst_shard",
+    "M": "echo_anchor:resonant_alloy_ingot",
+    "G": "minecraft:gold_nugget",
+    "E": "minecraft:echo_shard",
+    "P": "minecraft:ender_pearl"
+  },
+  "result": { "id": "echo_anchor:echo_core", "count": 1 }
+}

@@ -2,6 +2,7 @@ package com.mentality.echo_anchor;
 
 import com.mentality.echo_anchor.core.Trail;
 import com.mentality.echo_anchor.core.TrailPoint;
+import com.mentality.echo_anchor.core.RewindCompletion;
 import com.mentality.echo_anchor.net.HudStatePayload;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
@@ -16,8 +17,6 @@ import net.fabricmc.fabric.api.particle.v1.FabricParticleTypes;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.core.particles.SimpleParticleType;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.entity.Display;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.resources.Identifier;
@@ -54,15 +53,22 @@ public final class EchoAnchorMod implements ModInitializer {
     public static final ResourceKey<Item> ITEM_KEY = ResourceKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath(MOD_ID, "echo_anchor"));
     public static final Item ECHO_ANCHOR = net.minecraft.core.Registry.register(BuiltInRegistries.ITEM, ITEM_KEY, new Item(new Item.Properties().stacksTo(1).setId(ITEM_KEY)));
     private static final ResourceKey<Item> PROJECTION_KEY = ResourceKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath(MOD_ID, "echo_projection"));
+    public static final ResourceKey<Item> RESONANT_INGOT_KEY = ResourceKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath(MOD_ID, "resonant_alloy_ingot"));
+    public static final ResourceKey<Item> ECHO_CORE_KEY = ResourceKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath(MOD_ID, "echo_core"));
     private static final ResourceKey<EntityType<?>> ECHO_ENTITY_KEY = ResourceKey.create(Registries.ENTITY_TYPE, Identifier.fromNamespaceAndPath(MOD_ID, "echo_projection"));
     public static final EntityType<EchoProjectionEntity> ECHO_ENTITY = net.minecraft.core.Registry.register(BuiltInRegistries.ENTITY_TYPE,
             ECHO_ENTITY_KEY, EntityType.Builder.of(EchoProjectionEntity::new, MobCategory.MISC).sized(0.6F, 1.8F)
                     .clientTrackingRange(8).updateInterval(1).noSave().noSummon().noLootTable().build(ECHO_ENTITY_KEY));
     public static final Item ECHO_PROJECTION = net.minecraft.core.Registry.register(BuiltInRegistries.ITEM, PROJECTION_KEY, new Item(new Item.Properties().stacksTo(1).setId(PROJECTION_KEY)));
+    public static final Item RESONANT_ALLOY_INGOT = net.minecraft.core.Registry.register(BuiltInRegistries.ITEM, RESONANT_INGOT_KEY,
+            new CraftingComponentItem(new Item.Properties().setId(RESONANT_INGOT_KEY), "tooltip.echo_anchor.resonant_alloy_ingot"));
+    public static final Item ECHO_CORE = net.minecraft.core.Registry.register(BuiltInRegistries.ITEM, ECHO_CORE_KEY,
+            new CraftingComponentItem(new Item.Properties().setId(ECHO_CORE_KEY), "tooltip.echo_anchor.echo_core"));
     public static final SimpleParticleType ANCHOR_RUNE = particle("anchor_rune");
     public static final SimpleParticleType ECHO_TRAIL = particle("echo_trail");
     public static final SimpleParticleType ECHO_SPARK = particle("echo_spark");
     public static final SimpleParticleType TIME_FRACTURE = particle("time_fracture");
+    public static final SimpleParticleType REWIND_WISP = particle("rewind_wisp");
     private static final SoundEvent ANCHOR_PLACE = sound("anchor_place");
     private static final SoundEvent RECORD_TICK = sound("record_tick");
     private static final SoundEvent REWIND_START = sound("rewind_start");
@@ -82,7 +88,11 @@ public final class EchoAnchorMod implements ModInitializer {
     @Override public void onInitialize() {
         PayloadTypeRegistry.clientboundPlay().register(HudStatePayload.TYPE, HudStatePayload.CODEC);
         // Keep the legacy projection item registered so old stacks remain valid; it is an internal effect token.
-        CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.TOOLS_AND_UTILITIES).register(output -> output.accept(ECHO_ANCHOR));
+        CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.TOOLS_AND_UTILITIES).register(output -> {
+            output.accept(ECHO_ANCHOR);
+            output.accept(RESONANT_ALLOY_INGOT);
+            output.accept(ECHO_CORE);
+        });
         UseItemCallback.EVENT.register((player, world, hand) -> {
             if (player.getItemInHand(hand).getItem() != ECHO_ANCHOR || world.isClientSide() || !(player instanceof ServerPlayer serverPlayer)) return InteractionResult.PASS;
             if (hand != InteractionHand.MAIN_HAND || serverPlayer.isSpectator()) return InteractionResult.PASS;
@@ -109,7 +119,7 @@ public final class EchoAnchorMod implements ModInitializer {
                 return false;
             }
             Session session = SESSIONS.get(player.getUUID());
-            if (session == null || session.rewinding || session.trail.size() < 30 || !safeRoute(player, session)
+            if (session == null || session.phase == SessionPhase.REWINDING || session.trail.size() < 30 || !safeRoute(player, session)
                     || !startRewind(player, session, true)) return true;
             player.setHealth(1.0F);
             player.setInvulnerableTime(40);
@@ -123,7 +133,7 @@ public final class EchoAnchorMod implements ModInitializer {
         Session existing = SESSIONS.get(id);
         long until = COOLDOWNS.getOrDefault(id, 0L);
         long now = System.currentTimeMillis();
-        if (existing != null && !existing.rewinding) {
+        if (existing != null && existing.phase == SessionPhase.RECORDING) {
             if (existing.level != levelOf(player) || existing.trail.size() < 30) {
                 player.sendSystemMessage(Component.translatable("echo_anchor.status.unsafe"));
                 return;
@@ -147,11 +157,10 @@ public final class EchoAnchorMod implements ModInitializer {
 
     private static boolean startRewind(ServerPlayer player, Session session, boolean rescue) {
         if (session.trail.size() < 30) return false;
-        session.rewinding = true;
+        session.phase = SessionPhase.REWINDING;
         session.rescue = rescue;
         session.rewindTick = 0;
         session.rewindDuration = Math.max(30, Math.min(50, REWIND_TICKS));
-        spawnRewindEcho(player, session);
         player.sendSystemMessage(Component.translatable("echo_anchor.status.rewinding"));
         ServerLevel level = levelOf(player);
         syncHud(player, rescue ? 4 : 2, 0, session.rewindDuration, 0, rescue);
@@ -173,13 +182,12 @@ public final class EchoAnchorMod implements ModInitializer {
             }
             if (!player.isAlive() || player.isPassenger() || levelOf(player) != session.level
                     || !session.level.getWorldBorder().isWithinBounds(player.blockPosition())) {
-                removeRewindEcho(session);
                 SESSIONS.remove(player.getUUID());
                 syncHud(player, 0, 0, 0, 0, false);
                 player.sendSystemMessage(Component.translatable("echo_anchor.status.cancelled"));
                 continue;
             }
-            if (session.rewinding) {
+            if (session.phase == SessionPhase.REWINDING) {
                 tickRewind(player, session);
             } else {
                 long elapsed = session.level.getGameTime() - session.startedTick;
@@ -229,12 +237,20 @@ public final class EchoAnchorMod implements ModInitializer {
         }
         double oldX = player.getX(), oldY = player.getY(), oldZ = player.getZ();
         player.teleportTo(session.level, destination.x(), destination.y(), destination.z(), Set.of(), destination.yaw(), destination.pitch(), false);
-        updateRewindEcho(session, Math.max(0.0, sampleAge - 10.0), oldX, oldY, oldZ);
         player.setDeltaMovement(0, 0, 0);
         player.fallDistance = 0;
         session.rewindTick = next;
-        session.level.sendParticles(ECHO_SPARK, destination.x(), destination.y() + 0.85, destination.z(), 2, 0.12, 0.22, 0.12, 0.01);
-        if (next % 2 == 0) session.level.sendParticles(TIME_FRACTURE, destination.x(), destination.y() + 0.4, destination.z(), 1, 0, 0.02, 0, 0);
+        if (next == 1 || next == session.rewindDuration) {
+            session.level.sendParticles(ECHO_SPARK, destination.x(), destination.y() + 0.85, destination.z(), 5, 0.12, 0.22, 0.12, 0.01);
+        }
+        if (next % 5 == 0) session.level.sendParticles(TIME_FRACTURE, destination.x(), destination.y() + 0.4, destination.z(), 1, 0, 0.02, 0, 0);
+        if (next % 4 == 0) {
+            // Follow the real reverse path with four brief wisps; never emit a second humanoid during rewind.
+            for (int i = 1; i <= 4; i++) {
+                TrailPoint wisp = session.trail.fromNewest(Math.min(session.trail.size() - 1.0, sampleAge + i * 2.0));
+                session.level.sendParticles(REWIND_WISP, wisp.x(), wisp.y() + 0.9, wisp.z(), 1, 0, 0, 0, 0);
+            }
+        }
         if (next % 5 == 0) syncHud(player, session.rescue ? 4 : 2, (int) (next * 100.0 / session.rewindDuration), session.rewindDuration - next, 0, session.rescue);
         if (next >= session.rewindDuration) finish(player, session, true, false);
     }
@@ -270,7 +286,13 @@ public final class EchoAnchorMod implements ModInitializer {
     }
 
     private static void finish(ServerPlayer player, Session session, boolean success, boolean unsafe) {
-        removeRewindEcho(session);
+        if (success) {
+            TrailPoint origin = session.trail.get(0);
+            double dx = player.getX() - origin.x(), dy = player.getY() - origin.y(), dz = player.getZ() - origin.z();
+            success = levelOf(player) == session.level && RewindCompletion.reachedOrigin(true, dx, dy, dz);
+            if (!success) unsafe = true;
+        }
+        if (success) session.phase = SessionPhase.REWIND_COMPLETE;
         SESSIONS.remove(player.getUUID());
         RESCUE_GRACE.remove(player.getUUID());
         player.setDeltaMovement(0, 0, 0);
@@ -316,30 +338,6 @@ public final class EchoAnchorMod implements ModInitializer {
         ghost.setYRot(first.yaw());
         ghost.setXRot(first.pitch());
         if (session.level.addFreshEntity(ghost)) DECOYS.put(owner.getUUID(), new DecoyPlayback(session.level, ghost, path));
-    }
-
-    private static void spawnRewindEcho(ServerPlayer owner, Session session) {
-        removeRewindEcho(session);
-        EchoProjectionEntity echo = new EchoProjectionEntity(ECHO_ENTITY, session.level);
-        echo.setDecoy(false);
-        echo.setSkinOwner(owner.getUUID());
-        echo.setNoGravity(true);
-        TrailPoint point = session.trail.get(session.trail.size() - 1);
-        echo.setPos(point.x(), point.y(), point.z());
-        echo.setYRot(point.yaw()); echo.setXRot(point.pitch());
-        if (session.level.addFreshEntity(echo)) session.rewindEcho = echo;
-    }
-
-    private static void updateRewindEcho(Session session, double sampleAge, double oldX, double oldY, double oldZ) {
-        EchoProjectionEntity echo = session.rewindEcho;
-        if (echo == null) return;
-        TrailPoint point = session.trail.fromNewest(Math.min(session.trail.size() - 1.0, sampleAge));
-        echo.setWalkSpeed((float) Math.min(1.0, Math.sqrt((point.x()-oldX)*(point.x()-oldX)+(point.y()-oldY)*(point.y()-oldY)+(point.z()-oldZ)*(point.z()-oldZ))*3.0));
-        echo.setPos(point.x(), point.y(), point.z()); echo.setYRot(point.yaw()); echo.setXRot(point.pitch());
-    }
-
-    private static void removeRewindEcho(Session session) {
-        if (session.rewindEcho != null) { session.rewindEcho.discard(); session.rewindEcho = null; }
     }
 
     private static void tickDecoys(MinecraftServer server) {
@@ -433,13 +431,14 @@ public final class EchoAnchorMod implements ModInitializer {
         final String dimension;
         final long startedTick;
         final Trail trail = new Trail();
-        boolean rewinding;
+        SessionPhase phase = SessionPhase.RECORDING;
         boolean rescue;
         int rewindTick;
         int rewindDuration;
-        EchoProjectionEntity rewindEcho;
         Session(ServerLevel level, String dimension, long startedTick) { this.level = level; this.dimension = dimension; this.startedTick = startedTick; }
     }
+
+    private enum SessionPhase { RECORDING, REWINDING, REWIND_COMPLETE }
 
     private static final class DecoyPlayback {
         final ServerLevel level;

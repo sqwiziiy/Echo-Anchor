@@ -1,5 +1,9 @@
 {
   "item.echo_anchor.echo_anchor": "Якорь эха",
+  "item.echo_anchor.resonant_alloy_ingot": "Резонансный сплав",
+  "tooltip.echo_anchor.resonant_alloy_ingot": "Аметистовый сплав меди и железа для создания ядра эха.",
+  "item.echo_anchor.echo_core": "Ядро эха",
+  "tooltip.echo_anchor.echo_core": "Осколок эха из Древнего города в резонансном сплаве; нужен для якоря эха.",
   "echo_anchor.status.started": "Якорь эха записывает путь (16 с)",
   "echo_anchor.status.rewinding": "Перемотка по вашему следу…",
   "echo_anchor.status.finished": "Перемотка завершена. Перезарядка: 45 с",

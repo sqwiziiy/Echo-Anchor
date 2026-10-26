@@ -4,7 +4,7 @@ from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
 ROOT=Path(__file__).resolve().parents[2]
 ASSETS=ROOT/'src/main/resources/assets/echo_anchor'
-items=[('Echo Anchor',ASSETS/'textures/item/echo_anchor.png'),('HUD: timeline',ASSETS/'textures/gui/timeline.png'),('HUD: rewind',ASSETS/'textures/gui/rewind.png'),('HUD: rescue',ASSETS/'textures/gui/rescue.png'),('Anchor rune',ASSETS/'textures/particle/anchor_rune.png'),('Trail',ASSETS/'textures/particle/echo_trail.png'),('Echo spark',ASSETS/'textures/particle/echo_spark.png'),('Time fracture',ASSETS/'textures/particle/time_fracture.png'),('Echo model: cyan',ASSETS/'textures/entity/echo_projection_cyan.png'),('Echo model: violet',ASSETS/'textures/entity/echo_projection_violet.png'),('Mod icon',ASSETS/'icon.png')]
+items=[('Echo Anchor',ASSETS/'textures/item/echo_anchor.png'),('Resonant Alloy',ASSETS/'textures/item/resonant_alloy_ingot.png'),('Echo Core',ASSETS/'textures/item/echo_core.png'),('HUD: timeline',ASSETS/'textures/gui/timeline.png'),('HUD: rewind',ASSETS/'textures/gui/rewind.png'),('HUD: rescue',ASSETS/'textures/gui/rescue.png'),('Anchor rune',ASSETS/'textures/particle/anchor_rune.png'),('Trail',ASSETS/'textures/particle/echo_trail.png'),('Rewind wisp',ASSETS/'textures/particle/rewind_wisp.png'),('Echo spark',ASSETS/'textures/particle/echo_spark.png'),('Time fracture',ASSETS/'textures/particle/time_fracture.png'),('Echo model: cyan',ASSETS/'textures/entity/echo_projection_cyan.png'),('Echo model: violet',ASSETS/'textures/entity/echo_projection_violet.png'),('Mod icon',ASSETS/'icon.png')]
 cell_w,cell_h=220,190
 columns=4; rows=(len(items)+columns-1)//columns
 sheet=Image.new('RGB',(cell_w*columns,cell_h*rows),(24,25,39)); d=ImageDraw.Draw(sheet); font=ImageFont.load_default()

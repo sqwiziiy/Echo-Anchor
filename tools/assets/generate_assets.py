@@ -51,6 +51,19 @@ frames=[anchor_frame(0),anchor_frame(1)]
 strip=Image.new('RGBA',(32,64)); strip.paste(frames[0],(0,0)); strip.paste(frames[1],(0,32)); save(strip,RES/'textures/item/echo_anchor.png')
 (RES/'textures/item/echo_anchor.png.mcmeta').write_text('{"animation":{"frametime":8,"frames":[0,{"index":1,"time":8}]}}\n')
 projection=Image.new('RGBA',(32,32)); ImageDraw.Draw(projection).polygon([(15,2),(23,10),(21,25),(16,30),(10,25),(8,10)],fill=(113,245,238,135)); save(projection,RES/'textures/item/echo_projection.png')
+# 16x16 vanilla-style progression items. The base pixel clusters are never blurred or color-noised.
+def pixel_item(rows, palette, name):
+ im=Image.new('RGBA',(16,16)); px=im.load()
+ for y,row in enumerate(rows):
+  for x,value in enumerate(row):
+   if value!='.': px[x,y]=rgba(palette[value])
+ save(im,RES/f'textures/item/{name}.png')
+pixel_item([
+ '................','................','................','....ssssss......','...sccccccs.....','..scppppppcs....','.sccpphhppccs...','..scppppppcs....','...sccccccs.....','....ssssss......','................','................','................','................','................','................'],
+ {'s':'#53365f','c':'#bd774e','p':'#8b58a9','h':'#e8bd78'},'resonant_alloy_ingot')
+pixel_item([
+ '................','.......c........','......ccc.......','.....caac.......','....caeeac......','....caepppeac...','...caepheepac...','..caeephheepac..','..caephheepac...','...caepheepac...','....caeeac......','.....caac.......','......ccc.......','.......c........','................','................'],
+ {'c':'#bd774e','a':'#6e4788','e':'#9a67dc','p':'#55dfe0','h':'#e8f6f2'},'echo_core')
 # Full player-skin UV sheets. Original pixel clusters provide dependable spectral hue and alpha
 # even when a shader ignores per-vertex tint; vanilla PlayerModel supplies all 3D geometry.
 def spectral_skin(name, base, shade, highlight):
@@ -71,6 +84,8 @@ spectral_skin('echo_projection_violet',(155,126,224,190),(73,54,132,190),(227,20
 for name,kind in [('anchor_rune','rune'),('echo_trail','trail'),('echo_spark','spark'),('time_fracture','fracture')]:
  save(sprite(name,kind),RES/f'textures/particle/{name}.png')
  (RES/f'particles/{name}.json').write_text('{"textures":["echo_anchor:particle/'+name+'"]}\n')
+save(Image.open(RES/'textures/particle/echo_trail.png').copy(),RES/'textures/particle/rewind_wisp.png')
+(RES/'particles/rewind_wisp.json').write_text('{"textures":["echo_anchor:particle/rewind_wisp"]}\n')
 # 6 original 16px UI glyphs: ring, needle, loop, cooldown, rescue, motion-friendly
 for name in ['timeline','needle','rewind','cooldown','rescue','gentle']:
  im=Image.new('RGBA',(16,16)); d=ImageDraw.Draw(im)

@@ -1,0 +1,17 @@
+{
+  "criteria": {
+    "rewind": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "display": {
+    "icon": {"id": "echo_anchor:echo_anchor"},
+    "title": {"translate": "advancements.echo_anchor.first_rewind.title"},
+    "description": {"translate": "advancements.echo_anchor.first_rewind.description"},
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "parent": "minecraft:adventure/root"
+}

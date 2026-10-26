@@ -49,3 +49,7 @@ id_rsa
 id_rsa.*
 id_ed25519
 id_ed25519.*
+
+# Local integration test captures (never commit world or MCP credentials)
+test-artifacts/
+**/mcpfabric.config.json

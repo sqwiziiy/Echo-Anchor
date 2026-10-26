@@ -19,3 +19,20 @@ The package name `dev.echoanchor` mentioned in the initial Stage 01 implementati
 - Set Maven group `com.mentality`, display name `Echo Anchor`, author `sqwiziiy`, SPDX `GPL-3.0-only`, and exact Fabric API version in runtime metadata.
 - Added exact official GPLv3 text and documented procedural asset provenance. Expanded ignore rules for local build/world/secret/key files while preserving source, prompts and wrapper.
 - Initialized the previously empty `.git` as branch `main`. Stage 01.1 verification is in `docs/TEST_REPORT_STAGE_01_1.md`.
+
+## Stage 02 — beta.1 (2026-10-26)
+
+- Split common/server and client source sets. Added synchronized owner HUD phases, client-side compact HUD and local settings, event-driven loop audio, four registered custom particles, animated item art, and a server-synced six-second Echo Decoy Display entity. Decoy is visual-only; mob aggro is not implemented.
+- Replaced the old cue with seven original procedural mono 44.1 kHz Vorbis sounds; added English/Russian HUD text, first rewind advancement, projection item, custom particle sprites, HUD glyphs and rebuild/validation scripts.
+- `./gradlew clean test build stageJar`: success, 5/5 unit tests passed. `tools/assets/validate_assets.py`: 14 PNGs, 7 Ogg cues and resource JSON passed; measured peaks are −2.6…−1.4 dBFS.
+- Dev client initialized and loaded assets/atlases without missing particle sprites; dedicated server reached `Done`. Native-window automation was unavailable, so live world use, the visual HUD and multiplayer behavior remain unverified. See `TEST_REPORT_STAGE_02.md` for the exact manual acceptance list.
+- Beta artifact: `dist/EchoAnchor-2.0.0-beta.1+mc26.3-fabric.jar`. GitHub auth remains invalid; local changes are not pushed.
+
+
+## Stage 02.1
+
+- Replaced the item-display decoy with a bounded, non-interactive full player-model echo renderer and removed the legacy projection token from the creative tab while retaining its saved item ID. Added one reverse afterimage and the six-second route replay.
+- Reworked the anchor shard pixel art, generated an enlarged nearest-neighbor asset contact sheet, and documented implementation and QA.
+- MCPFabric `0.8.0+26.3` is installed separately and configured for an isolated game directory; its bearer-authenticated localhost bridge was exercised through the official MCP protocol. The Codex CLI entry is registered; desktop-native tool discovery requires a restart.
+- Beta.2 checks passed: 5/5 unit tests, full dev client and dedicated server startup with Java 25 and Fabric API `0.165.0+26.3`, asset validation, and staged-JAR archive verification. MCP gameplay verified controlled movement, rewind back to the recorded origin, HUD cooldown, full-body rewind echo, decoy playback and entity cleanup. Screenshots are listed in `docs/TEST_REPORT_STAGE_02_1.md`; remaining multiplayer/shader/production-install checks are stated there.
+- Staged build: `dist/EchoAnchor-2.0.0-beta.2+mc26.3-fabric.jar`, 143,501 bytes, SHA-256 `d06ed5f4e9987d082b9770a9804316bd80b4755740ccace39091d7e121ca242e`; the archive includes the full GPL license. GitHub authentication is still invalid; local commit is retained without pushing.

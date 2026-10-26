@@ -1,8 +1,59 @@
 {
-  "anchor_place": { "sounds": [{ "name": "echo_anchor:anchor_place", "volume": 0.65 }] },
-  "rewind_start": { "sounds": [{ "name": "echo_anchor:rewind_start", "volume": 0.7 }] },
-  "rewind_tick": { "sounds": [{ "name": "echo_anchor:rewind_tick", "volume": 0.35 }] },
-  "rewind_finish": { "sounds": [{ "name": "echo_anchor:rewind_finish", "volume": 0.7 }] },
-  "rescue": { "sounds": [{ "name": "echo_anchor:rescue", "volume": 0.7 }] },
-  "echo_dissolve": { "sounds": [{ "name": "echo_anchor:echo_dissolve", "volume": 0.5 }] }
+  "anchor_place": {
+    "sounds": [
+      {
+        "name": "echo_anchor:anchor_place",
+        "volume": 0.62
+      }
+    ]
+  },
+  "record_tick": {
+    "sounds": [
+      {
+        "name": "echo_anchor:record_tick",
+        "volume": 0.22
+      }
+    ]
+  },
+  "rewind_start": {
+    "sounds": [
+      {
+        "name": "echo_anchor:rewind_start",
+        "volume": 0.68
+      }
+    ]
+  },
+  "rewind_loop": {
+    "sounds": [
+      {
+        "name": "echo_anchor:rewind_loop",
+        "volume": 0.42,
+        "stream": true
+      }
+    ]
+  },
+  "rewind_finish": {
+    "sounds": [
+      {
+        "name": "echo_anchor:rewind_finish",
+        "volume": 0.68
+      }
+    ]
+  },
+  "rescue": {
+    "sounds": [
+      {
+        "name": "echo_anchor:rescue",
+        "volume": 0.68
+      }
+    ]
+  },
+  "echo_dissolve": {
+    "sounds": [
+      {
+        "name": "echo_anchor:echo_dissolve",
+        "volume": 0.48
+      }
+    ]
+  }
 }

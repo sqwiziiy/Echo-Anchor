@@ -6,5 +6,16 @@
   "echo_anchor.status.expired": "The echo faded; anchor charge consumed.",
   "echo_anchor.status.cooldown": "Echo Anchor recharging: %s s",
   "echo_anchor.status.unsafe": "Rewind stopped: the path ahead is blocked or unsafe.",
-  "echo_anchor.status.cancelled": "Echo Anchor cancelled: movement context changed."
+  "echo_anchor.status.cancelled": "Echo Anchor cancelled: movement context changed.",
+  "item.echo_anchor.echo_projection": "Echo Decoy",
+  "hud.echo_anchor.recording": "RECORDING",
+  "hud.echo_anchor.rewinding": "REWINDING",
+  "hud.echo_anchor.cooldown": "RECHARGING",
+  "hud.echo_anchor.rescue": "RESCUE",
+  "key.echo_anchor.toggle_hud": "Toggle Echo Anchor HUD",
+  "key.echo_anchor.cycle_fx": "Cycle Echo Anchor effects",
+  "key.categories.echo_anchor.controls": "Echo Anchor",
+  "advancements.echo_anchor.first_rewind.title": "A Step Back",
+  "advancements.echo_anchor.first_rewind.description": "Complete a rewind with the Echo Anchor.",
+  "hud.echo_anchor.hint": "RMB to rewind"
 }

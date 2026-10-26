@@ -6,5 +6,16 @@
   "echo_anchor.status.expired": "Эхо рассеялось; заряд якоря израсходован.",
   "echo_anchor.status.cooldown": "Якорь эха перезаряжается: %s с",
   "echo_anchor.status.unsafe": "Перемотка остановлена: путь перекрыт или небезопасен.",
-  "echo_anchor.status.cancelled": "Якорь эха отменён: условия перемещения изменились."
+  "echo_anchor.status.cancelled": "Якорь эха отменён: условия перемещения изменились.",
+  "item.echo_anchor.echo_projection": "Приманка эха",
+  "hud.echo_anchor.recording": "ЗАПИСЬ",
+  "hud.echo_anchor.rewinding": "ПЕРЕМОТКА",
+  "hud.echo_anchor.cooldown": "ЗАРЯДКА",
+  "hud.echo_anchor.rescue": "СПАСЕНИЕ",
+  "key.echo_anchor.toggle_hud": "Переключить HUD Echo Anchor",
+  "key.echo_anchor.cycle_fx": "Изменить эффекты Echo Anchor",
+  "key.categories.echo_anchor.controls": "Echo Anchor",
+  "advancements.echo_anchor.first_rewind.title": "Шаг назад",
+  "advancements.echo_anchor.first_rewind.description": "Завершите перемотку с помощью Якоря эха.",
+  "hud.echo_anchor.hint": "ПКМ — перемотка"
 }

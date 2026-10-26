@@ -12,6 +12,9 @@
   "entrypoints": {
     "main": [
       "com.mentality.echo_anchor.EchoAnchorMod"
+    ],
+    "client": [
+      "com.mentality.echo_anchor.client.EchoAnchorClient"
     ]
   },
   "depends": {

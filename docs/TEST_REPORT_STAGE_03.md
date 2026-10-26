@@ -3,6 +3,7 @@
 ## Source and environment
 
 - Baseline verified: local `main` at beta.4 commit `67536ad2b9ea49257163d6968d75b2c0a860515b`; remote `origin/main` was `f2fe686101249b60ed7941b0b8cfd12be9995f33`. Local `main` contained the Stage 02.1–02.3 commits ahead of remote. The remote is private.
+- Stage 03 local commit: `df0884b6437c0d372cdcd23fbab0d70a22b77678`. Push was not possible: SSH reported `Permission denied (publickey)` and no GitHub CLI login is active. No tag or release was created.
 - Candidate target: Minecraft 26.3, Fabric Loader 0.19.5, Fabric API 0.165.0+26.3, Java 25, JEI 31.17.0.94 in an isolated client. MCPFabric was enabled only in that ignored QA profile.
 - GPU/client: Linux, OpenGL 4.6, AMD Radeon RX 6600 XT; single-player integrated server. MCPFabric bridge operated against `run/mcpfabric-test`.
 - Test assets and saves are local-only in ignored `test-artifacts/` and `run/`; there are no real screenshots staged in Git.

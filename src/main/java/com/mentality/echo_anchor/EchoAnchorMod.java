@@ -236,7 +236,9 @@ public final class EchoAnchorMod implements ModInitializer {
             return;
         }
         double oldX = player.getX(), oldY = player.getY(), oldZ = player.getZ();
-        player.teleportTo(session.level, destination.x(), destination.y(), destination.z(), Set.of(), destination.yaw(), destination.pitch(), false);
+        player.teleportTo(session.level, destination.x(), destination.y(), destination.z(), Set.of(), destination.headYaw(), destination.pitch(), false);
+        player.setYBodyRot(destination.bodyYaw());
+        player.setYHeadRot(destination.headYaw());
         player.setDeltaMovement(0, 0, 0);
         player.fallDistance = 0;
         session.rewindTick = next;
@@ -335,8 +337,7 @@ public final class EchoAnchorMod implements ModInitializer {
         ghost.setNoGravity(true);
         TrailPoint first = path.get(0);
         ghost.setPos(first.x(), first.y() + 0.25, first.z());
-        ghost.setYRot(first.yaw());
-        ghost.setXRot(first.pitch());
+        ghost.setReplayPose(first);
         if (session.level.addFreshEntity(ghost)) DECOYS.put(owner.getUUID(), new DecoyPlayback(session.level, ghost, path));
     }
 
@@ -360,11 +361,8 @@ public final class EchoAnchorMod implements ModInitializer {
                 iterator.remove();
                 continue;
             }
-            double dx = point.x()-playback.entity.getX(), dy = point.y()-playback.entity.getY(), dz = point.z()-playback.entity.getZ();
-            playback.entity.setWalkSpeed((float) Math.min(1.0, Math.sqrt(dx*dx+dy*dy+dz*dz)*3.0));
             playback.entity.setPos(point.x(), point.y(), point.z());
-            playback.entity.setYRot(point.yaw());
-            playback.entity.setXRot(point.pitch());
+            playback.entity.setReplayPose(point);
             if (playback.age % 12 == 0) playback.level.sendParticles(ECHO_SPARK, point.x(), point.y() + 0.6, point.z(), 1, 0.04, 0.1, 0.04, 0);
         }
     }
@@ -387,7 +385,14 @@ public final class EchoAnchorMod implements ModInitializer {
     private static ServerLevel levelOf(ServerPlayer player) { return (ServerLevel) player.level(); }
 
     private static TrailPoint point(ServerPlayer player, long tick) {
-        return new TrailPoint(player.getX(), player.getY(), player.getZ(), player.getYRot(), player.getXRot(), tick);
+        int flags = 0;
+        if (player.onGround()) flags |= TrailPoint.ON_GROUND;
+        if (player.isCrouching()) flags |= TrailPoint.CROUCHING;
+        if (player.isSprinting()) flags |= TrailPoint.SPRINTING;
+        if (player.isSwimming()) flags |= TrailPoint.SWIMMING;
+        if (player.isFallFlying()) flags |= TrailPoint.FALL_FLYING;
+        return new TrailPoint(player.getX(), player.getY(), player.getZ(), player.yBodyRot, player.yHeadRot,
+                player.getXRot(), player.walkAnimation.position(), player.walkAnimation.speed(), flags, tick);
     }
     private static void ring(ServerLevel level, double x, double y, double z, double radius, int count, SimpleParticleType type) {
         for (int i = 0; i < count; i++) {

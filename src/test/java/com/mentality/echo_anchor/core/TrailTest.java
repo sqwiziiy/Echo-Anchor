@@ -4,7 +4,7 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 class TrailTest {
-    private static TrailPoint p(int i) { return new TrailPoint(i, i * 2, -i, i, 0, i); }
+    private static TrailPoint p(int i) { return new TrailPoint(i, i * 2, -i, i, i, 0, i, 0.5F, TrailPoint.ON_GROUND, i); }
 
     @Test void storesChronologicalSamplesAndReplaysNewestToOldest() {
         Trail trail = new Trail();
@@ -39,7 +39,63 @@ class TrailTest {
     @Test void interpolatesEveryCoordinateForDecoyPlayback() {
         TrailPoint mid = TrailPoint.lerp(p(0), p(10), 0.5);
         assertEquals(5.0, mid.x()); assertEquals(10.0, mid.y());
-        assertEquals(-5.0, mid.z()); assertEquals(5.0F, mid.yaw());
+        assertEquals(-5.0, mid.z()); assertEquals(5.0F, mid.bodyYaw());
         assertEquals(5L, mid.tick());
+    }
+
+    @Test void interpolatesYawAcrossZeroUsingTheShortestArc() {
+        TrailPoint a = new TrailPoint(0, 0, 0, 359, 350, 10, 1, 0, 0, 0);
+        TrailPoint b = new TrailPoint(0, 0, 0, 1, 10, -10, 1, 0, 0, 1);
+        TrailPoint mid = TrailPoint.lerp(a, b, 0.5);
+        assertEquals(0.0F, mid.bodyYaw(), 0.001F);
+        assertEquals(0.0F, mid.headYaw(), 0.001F);
+        assertEquals(0.0F, mid.pitch(), 0.001F);
+    }
+
+    @Test void keepsHeadAndBodyYawIndependentWhenPlayerTurnsOnlyTheirHead() {
+        TrailPoint mid = TrailPoint.lerp(new TrailPoint(0, 0, 0, 30, 30, 0, 0, 0, 0, 0),
+                new TrailPoint(0, 0, 0, 30, 90, 0, 0, 0, 0, 1), 0.5);
+        assertEquals(30, mid.bodyYaw());
+        assertEquals(60, mid.headYaw());
+    }
+
+    @Test void preservesRecordedFacingWhilePositionMovesSideways() {
+        TrailPoint mid = TrailPoint.lerp(new TrailPoint(0, 0, 0, 90, 90, 0, 0, 0, 0, 0),
+                new TrailPoint(1, 0, 0, 90, 90, 0, 0, 0, 0, 1), 0.5);
+        assertEquals(0.5, mid.x());
+        assertEquals(90, mid.bodyYaw());
+        assertEquals(90, mid.headYaw());
+    }
+
+    @Test void interpolatesLocomotionAndSelectsDiscretePoseAtSampleBoundary() {
+        TrailPoint a = new TrailPoint(0, 0, 0, 0, 0, 0, 2, 0.2F, TrailPoint.ON_GROUND, 0);
+        TrailPoint b = new TrailPoint(0, 1, 0, 0, 0, 0, 4, 0.8F,
+                TrailPoint.SPRINTING | TrailPoint.CROUCHING, 1);
+        TrailPoint before = TrailPoint.lerp(a, b, 0.49);
+        TrailPoint after = TrailPoint.lerp(a, b, 0.51);
+        assertEquals(2.98F, before.walkPosition(), 0.001F);
+        assertEquals(0.494F, before.walkSpeed(), 0.001F);
+        assertTrue(before.hasPose(TrailPoint.ON_GROUND));
+        assertTrue(after.hasPose(TrailPoint.SPRINTING));
+        assertTrue(after.hasPose(TrailPoint.CROUCHING));
+    }
+
+    @Test void clampsInterpolationAndWalkSpeed() {
+        TrailPoint from = new TrailPoint(1, 2, 3, 0, 0, -80, 0, -4, 0, 4);
+        TrailPoint to = new TrailPoint(5, 6, 7, 180, -180, 80, 8, 4, 0, 8);
+        TrailPoint start = TrailPoint.lerp(from, to, -100);
+        assertEquals(from.x(), start.x());
+        assertEquals(from.bodyYaw(), start.bodyYaw());
+        assertEquals(0.0F, start.walkSpeed());
+        TrailPoint end = TrailPoint.lerp(from, to, 100);
+        assertEquals(to.x(), end.x());
+        assertEquals(1.0F, end.walkSpeed());
+    }
+
+    @Test void wrapsHalfTurnConsistentlyAndKeepsFlagsWithinRecordedBits() {
+        assertEquals(-90.0F, TrailPoint.angleLerp(0, 180, 0.5F));
+        TrailPoint sample = new TrailPoint(0, 0, 0, 0, 0, 0, 0, 0, 31, 0);
+        assertTrue(sample.hasPose(TrailPoint.FALL_FLYING));
+        assertFalse(sample.hasPose(1 << 5));
     }
 }

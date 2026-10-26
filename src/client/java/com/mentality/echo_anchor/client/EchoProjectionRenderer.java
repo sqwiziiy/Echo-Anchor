@@ -35,11 +35,15 @@ public final class EchoProjectionRenderer extends EntityRenderer<EchoProjectionE
     @Override public void extractRenderState(EchoProjectionEntity entity, State state, float partialTicks) {
         super.extractRenderState(entity, state, partialTicks);
         state.decoy = entity.isDecoy();
-        state.yRot = Mth.rotLerp(partialTicks, entity.yRotO, entity.getYRot());
-        state.bodyRot = state.yRot;
-        state.xRot = entity.getXRot();
-        state.walkAnimationPos = entity.tickCount * 0.82F;
+        state.bodyRot = Mth.rotLerp(partialTicks, entity.yRotO, entity.getReplayBodyYaw());
+        float headYaw = Mth.rotLerp(partialTicks, entity.getOldReplayHeadYaw(), entity.getReplayHeadYaw());
+        state.yRot = Mth.wrapDegrees(headYaw - state.bodyRot);
+        state.xRot = Mth.lerp(partialTicks, entity.getXRot(), entity.getReplayPitch());
+        state.walkAnimationPos = Mth.lerp(partialTicks, entity.getOldWalkPosition(), entity.getWalkPosition());
         state.walkAnimationSpeed = entity.getWalkSpeed();
+        state.crouching = entity.hasReplayPose(com.mentality.echo_anchor.core.TrailPoint.CROUCHING);
+        state.swimming = entity.hasReplayPose(com.mentality.echo_anchor.core.TrailPoint.SWIMMING);
+        state.fallFlying = entity.hasReplayPose(com.mentality.echo_anchor.core.TrailPoint.FALL_FLYING);
         state.skin = DefaultPlayerSkin.get(entity.getSkinOwner());
     }
 
@@ -60,6 +64,10 @@ public final class EchoProjectionRenderer extends EntityRenderer<EchoProjectionE
         playerModelState.xRot = state.xRot;
         playerModelState.walkAnimationPos = state.walkAnimationPos;
         playerModelState.walkAnimationSpeed = state.walkAnimationSpeed;
+        playerModelState.speedValue = state.walkAnimationSpeed;
+        playerModelState.isCrouching = state.crouching;
+        playerModelState.isVisuallySwimming = state.swimming;
+        playerModelState.isFallFlying = state.fallFlying;
         playerModelState.showHat = playerModelState.showJacket = playerModelState.showLeftPants = playerModelState.showRightPants = true;
         playerModelState.showLeftSleeve = playerModelState.showRightSleeve = true;
         model.setupAnim(playerModelState);
@@ -76,5 +84,6 @@ public final class EchoProjectionRenderer extends EntityRenderer<EchoProjectionE
         public boolean decoy;
         public PlayerSkin skin;
         public float bodyRot, yRot, xRot, walkAnimationPos, walkAnimationSpeed;
+        public boolean crouching, swimming, fallFlying;
     }
 }

@@ -11,7 +11,7 @@ A new Modrinth project is normally in `draft` status and can receive its
 first JAR **before** its project page is approved or listed. GitHub CI now
 handles this intentionally:
 
-- **Project `draft` or `processing`:** create version `draft`. The JAR is
+- **Project `draft`, `processing`, or `private`:** create version `draft`. The JAR is
   uploaded but **not publicly available**; neither the project's status nor
   moderation settings are changed.
 - **Project `unlisted`:** create version `unlisted` and preserve that status.

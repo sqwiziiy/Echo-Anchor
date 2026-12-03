@@ -80,7 +80,7 @@ jobs:
               raise SystemExit("Existing GitHub Release must have exactly one JAR and its .sha256 file")
           PY
           ( cd dist && sha256sum --check --status ./*.sha256 )
-          echo "RELEASE_COMMIT=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
+          export RELEASE_COMMIT="$(git rev-parse HEAD)"
           python3 .github/scripts/validate_release.py
 
       - name: Publish identical JAR to existing unlisted Modrinth project

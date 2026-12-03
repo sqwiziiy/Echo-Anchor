@@ -5,13 +5,38 @@ Echo Anchor's CI is already set up to publish a **version** on Modrinth using th
 The publishing action does **not** create a brand-new Modrinth **project**:
 Modrinth's version-creation API requires an existing project.
 
+## First version on a not-yet-published project
+
+A new Modrinth project is normally in `draft` status and can receive its
+first JAR **before** its project page is approved or listed. GitHub CI now
+handles this intentionally:
+
+- **Project `draft` or `processing`:** create version `draft`. The JAR is
+  uploaded but **not publicly available**; neither the project's status nor
+  moderation settings are changed.
+- **Project `unlisted`:** create version `unlisted` and preserve that status.
+- Other statuses are rejected with an explicit message, not silently switched
+  to a publicly listed project.
+
+After the first draft version exists, complete the project description and AI
+disclosures in Modrinth, then request the allowed **unlisted** visibility
+through the site's normal review controls. A draft version does **not**
+automatically become unlisted when the project does: review the version's
+visibility in your dashboard and publish it as `unlisted` when allowed.
+Version edits/status changes require appropriate Modrinth permissions.
+The CI script does **not** change an existing draft version's status.
+
+If GitHub Release already succeeded but the original Modrinth step failed
+because it required `unlisted` status, run **Actions → Sync Modrinth** with the
+existing tag. Do **not** rerun **Release** or create a duplicate GitHub tag.
+
 ## One-time steps
 
 1. Create your own Echo Anchor project in [Modrinth](https://modrinth.com/dashboard/projects)
    if you do not already have one. Use an available slug distinct from any
    unrelated `echo-anchor` listing. For this substantially Codex-built mod,
    apply the honest **Contains AI-generated content** disclosure and use
-   **unlisted** visibility, consistent with the current
+   eventual **unlisted** visibility, consistent with the current
    [Modrinth rules](https://modrinth.com/legal/rules) and
    [AI disclosure guidance](https://support.modrinth.com/en/articles/16551575-disclosure-and-usage-of-ai).
    Modrinth may require an initial version or moderation before the project can

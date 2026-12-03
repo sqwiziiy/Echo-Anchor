@@ -1,0 +1,92 @@
+name: Sync Modrinth
+
+# Use this only when a GitHub Release already exists (e.g. token configured later).
+# The normal Release workflow already publishes to Modrinth on first release.
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Existing GitHub Release tag, e.g. v2.0.0-beta.5"
+        required: true
+        type: string
+        default: "v2.0.0-beta.5"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: echo-anchor-modrinth-${{ inputs.release_tag }}
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    name: Verify existing GitHub release and sync Modrinth
+    if: github.ref == 'refs/heads/main' && github.event.repository.fork == false
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require Modrinth project and token
+        env:
+          MODRINTH_PROJECT_ID: ${{ vars.MODRINTH_PROJECT_ID }}
+          MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
+        run: |
+          if [ -z "$MODRINTH_PROJECT_ID" ]; then
+            echo "::error::Set Actions variable MODRINTH_PROJECT_ID to the ID or slug of your existing unlisted Modrinth project."
+            exit 1
+          fi
+          if [ -z "$MODRINTH_TOKEN" ]; then
+            echo "::error::Set Actions secret MODRINTH_TOKEN with the VERSION_CREATE scope."
+            exit 1
+          fi
+
+      - name: Check out the existing release tag
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.release_tag }}
+          persist-credentials: false
+
+      - name: Verify release metadata and download existing release assets
+        id: release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
+        run: |
+          set -euo pipefail
+          if ! [[ "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[a-zA-Z0-9.-]+)?$ ]]; then
+            echo "::error::Invalid release tag"
+            exit 1
+          fi
+          if [ "$(gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json isDraft --jq '.isDraft')" != "false" ]; then
+            echo "::error::GitHub Release is missing or still a draft"
+            exit 1
+          fi
+          prerelease=$(gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json isPrerelease --jq '.isPrerelease')
+          echo "prerelease=$prerelease" >> "$GITHUB_OUTPUT"
+          mkdir -p dist
+          gh release download "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --dir dist \
+            --pattern '*.jar' --pattern '*.sha256'
+
+      - name: Verify downloaded checksum and JAR from release tag
+        id: artifact
+        env:
+          RELEASE_TAG: ${{ inputs.release_tag }}
+          RELEASE_PRERELEASE: ${{ steps.release.outputs.prerelease }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          jars = list(Path("dist").glob("*.jar"))
+          sums = list(Path("dist").glob("*.sha256"))
+          if len(jars) != 1 or len(sums) != 1 or sums[0].name != jars[0].name + ".sha256":
+              raise SystemExit("Existing GitHub Release must have exactly one JAR and its .sha256 file")
+          PY
+          ( cd dist && sha256sum --check --status ./*.sha256 )
+          echo "RELEASE_COMMIT=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
+          python3 .github/scripts/validate_release.py
+
+      - name: Publish identical JAR to existing unlisted Modrinth project
+        env:
+          MODRINTH_PROJECT_ID: ${{ vars.MODRINTH_PROJECT_ID }}
+          MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
+          RELEASE_JAR: ${{ steps.artifact.outputs.jar }}
+        run: python3 .github/scripts/publish_modrinth.py

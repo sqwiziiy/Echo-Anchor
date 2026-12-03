@@ -48,8 +48,12 @@ def request(url, method="GET", data=None, content_type="application/json"):
 status, data = request(f"{api}/project/{urllib.parse.quote(project_id, safe='')}")
 if status != 200:
     raise SystemExit("configured Modrinth project could not be read")
-if json.loads(data).get("status") != "unlisted":
+project = json.loads(data)
+if project.get("status") != "unlisted":
     raise SystemExit("Modrinth project is not unlisted; refusing to publish or change visibility")
+actual_project_id = project.get("id")
+if not actual_project_id:
+    raise SystemExit("Modrinth API returned no canonical project ID")
 
 version_url = f"{api}/project/{urllib.parse.quote(project_id, safe='')}/version/{urllib.parse.quote(version, safe='')}"
 status, data = request(version_url)
@@ -72,7 +76,7 @@ metadata = {
     "featured": False,
     "status": "unlisted",
     "requested_status": "unlisted",
-    "project_id": project_id,
+    "project_id": actual_project_id,
     "file_parts": ["primary"],
     "primary_file": "primary",
     "environment": "client_and_server",

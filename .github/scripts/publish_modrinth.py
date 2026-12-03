@@ -53,14 +53,14 @@ project_status = project.get("status", "unknown")
 if project_status == "unlisted":
     # An already-approved unlisted project can receive an unlisted version.
     version_status = "unlisted"
-elif project_status in ("draft", "processing"):
+elif project_status in ("draft", "processing", "private"):
     # New projects may not be published yet. Upload the JAR as a draft version,
     # leaving project visibility, approval and moderation completely untouched.
     version_status = "draft"
     print(f"Modrinth project status is {project_status}; creating a draft version (not publicly available).")
 else:
     raise SystemExit(
-        f"Modrinth project status is {project_status!r}; expected draft, processing, "
+        f"Modrinth project status is {project_status!r}; expected draft, processing, private, "
         "or unlisted. No version uploaded or visibility changed."
     )
 actual_project_id = project.get("id")

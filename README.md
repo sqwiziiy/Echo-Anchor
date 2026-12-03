@@ -117,7 +117,7 @@ JEI is **optional**; MCPFabric is a development/test tool, not a required depend
 
 ## Compatibility and beta status
 
-The current source is **2.0.0-beta.5 for Minecraft 26.3 only**. A public release has not yet been published; refer to the [Releases page](https://github.com/sqwiziiy/Echo-Anchor/releases) for availability.
+The current source is **2.0.0-beta.5 for Minecraft 26.3 only**. Check the [Releases page](https://github.com/sqwiziiy/Echo-Anchor/releases) for downloadable builds; until a release is available, you can build from source.
 
 | Feature / environment | Status |
 | --- | --- |

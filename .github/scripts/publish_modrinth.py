@@ -49,8 +49,20 @@ status, data = request(f"{api}/project/{urllib.parse.quote(project_id, safe='')}
 if status != 200:
     raise SystemExit("configured Modrinth project could not be read")
 project = json.loads(data)
-if project.get("status") != "unlisted":
-    raise SystemExit("Modrinth project is not unlisted; refusing to publish or change visibility")
+project_status = project.get("status", "unknown")
+if project_status == "unlisted":
+    # An already-approved unlisted project can receive an unlisted version.
+    version_status = "unlisted"
+elif project_status in ("draft", "processing"):
+    # New projects may not be published yet. Upload the JAR as a draft version,
+    # leaving project visibility, approval and moderation completely untouched.
+    version_status = "draft"
+    print(f"Modrinth project status is {project_status}; creating a draft version (not publicly available).")
+else:
+    raise SystemExit(
+        f"Modrinth project status is {project_status!r}; expected draft, processing, "
+        "or unlisted. No version uploaded or visibility changed."
+    )
 actual_project_id = project.get("id")
 if not actual_project_id:
     raise SystemExit("Modrinth API returned no canonical project ID")
@@ -74,8 +86,8 @@ metadata = {
     "version_type": "beta" if "-" in version else "release",
     "loaders": ["fabric"],
     "featured": False,
-    "status": "unlisted",
-    "requested_status": "unlisted",
+    "status": version_status,
+    "requested_status": version_status,
     "project_id": actual_project_id,
     "file_parts": ["primary"],
     "primary_file": "primary",
@@ -103,6 +115,6 @@ status, data = request(f"{api}/version", "POST", b"".join(chunks), f"multipart/f
 if status != 200:
     raise SystemExit("Modrinth rejected unlisted version creation")
 created = json.loads(data)
-if created.get("status") != "unlisted" or created.get("version_number") != version:
-    raise SystemExit("Modrinth did not confirm the requested unlisted version")
-print(f"Created unlisted Modrinth version {version}.")
+if created.get("status") != version_status or created.get("version_number") != version:
+    raise SystemExit(f"Modrinth did not confirm requested {version_status} version")
+print(f"Created {version_status} Modrinth version {version}. Project remains {project_status}.")

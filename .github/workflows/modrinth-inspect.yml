@@ -1,0 +1,32 @@
+name: Inspect Modrinth version
+
+# Safe diagnostic. Never writes to Modrinth or GitHub Releases.
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Existing release tag"
+        required: true
+        default: "v2.0.0-beta.5"
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  inspect:
+    name: Check project and version via authenticated Modrinth API
+    if: github.ref == 'refs/heads/main' && github.event.repository.fork == false
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out publisher diagnostics
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Read-only project/version diagnostic
+        env:
+          MODRINTH_PROJECT_ID: ${{ vars.MODRINTH_PROJECT_ID }}
+          MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
+        run: python3 .github/scripts/inspect_modrinth.py

@@ -1,29 +1,83 @@
 name: Release
 
 on:
+  # Actions > Release > Run workflow (main): build, create tag and GitHub prerelease.
+  workflow_dispatch:
+  # Also support a GitHub Release published manually in the GitHub UI.
   release:
     types: [published]
 
 permissions:
   contents: read
 
+# A manual release is handled entirely in this run. Releases made with GITHUB_TOKEN
+# will not trigger a second release.published workflow run.
 concurrency:
-  group: echo-anchor-release-${{ github.event.release.tag_name }}
+  group: echo-anchor-release-${{ github.event_name == 'release' && github.event.release.tag_name || 'manual' }}
   cancel-in-progress: false
 
 jobs:
-  build-and-attach:
-    name: Build, verify, attach GitHub assets
-    if: github.event_name == 'release' && github.event.action == 'published' && github.event.repository.fork == false
+  build-and-publish:
+    name: Verify and publish release artifacts
+    if: github.event.repository.fork == false && (github.event_name == 'release' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'))
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
-      - name: Check out the published tag
+      - name: Check out the exact release commit
         uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.release.tag_name }}
+          ref: ${{ github.event_name == 'release' && github.event.release.tag_name || github.sha }}
           persist-credentials: false
+
+      - name: Resolve release tag and prerelease status
+        id: release
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          EXISTING_TAG: ${{ github.event.release.tag_name || '' }}
+          EXISTING_PRERELEASE: ${{ github.event.release.prerelease || false }}
+        run: |
+          python3 - <<'PY'
+          import os
+          import re
+          from pathlib import Path
+
+          properties = {}
+          for line in Path('gradle.properties').read_text(encoding='utf-8').splitlines():
+              if '=' in line and not line.lstrip().startswith('#'):
+                  key, value = line.split('=', 1)
+                  properties[key.strip()] = value.strip()
+          version = properties.get('mod_version', '')
+          if not re.fullmatch(r'\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?', version):
+              raise SystemExit('Invalid or missing mod_version in gradle.properties')
+          tag = f'v{version}'
+          prerelease = '-' in version
+          if os.environ['EVENT_NAME'] == 'release':
+              if os.environ['EXISTING_TAG'] != tag:
+                  raise SystemExit('Published tag does not match gradle.properties')
+              if (os.environ['EXISTING_PRERELEASE'].lower() == 'true') != prerelease:
+                  raise SystemExit('GitHub prerelease flag does not match mod_version')
+          elif not prerelease:
+              raise SystemExit('Manual CI release is beta-only; stable releases require a separate release review')
+          with open(os.environ['GITHUB_OUTPUT'], 'a', encoding='utf-8') as output:
+              output.write(f'tag={tag}\nprerelease={str(prerelease).lower()}\n')
+          print(f'Validated version: {tag} (prerelease={prerelease})')
+          PY
+
+      - name: Reject duplicate tag or release before building
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_TAG: ${{ steps.release.outputs.tag }}
+        run: |
+          if gh api "repos/${GITHUB_REPOSITORY}/git/ref/tags/${RELEASE_TAG}" >/dev/null 2>&1; then
+            echo "::error::Tag ${RELEASE_TAG} already exists. Never repoint an existing release tag."
+            exit 1
+          fi
+          if gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "::error::GitHub Release ${RELEASE_TAG} already exists."
+            exit 1
+          fi
 
       - name: Set up Java 25
         uses: actions/setup-java@v4
@@ -40,24 +94,42 @@ jobs:
       - name: Build and run regression tests
         run: ./gradlew --no-daemon clean test build stageJar
 
-      - name: Verify release tag, metadata and production artifact
+      - name: Validate tag, metadata and production artifact
         id: artifact
         env:
-          RELEASE_TAG: ${{ github.event.release.tag_name }}
-          RELEASE_PRERELEASE: ${{ github.event.release.prerelease }}
+          RELEASE_TAG: ${{ steps.release.outputs.tag }}
+          RELEASE_PRERELEASE: ${{ steps.release.outputs.prerelease }}
           RELEASE_COMMIT: ${{ github.sha }}
         run: python3 .github/scripts/validate_release.py
 
-      - name: Attach JAR and SHA256 to this GitHub Release
+      - name: Create tag and GitHub prerelease with JAR and SHA256
+        if: github.event_name == 'workflow_dispatch'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          RELEASE_TAG: ${{ github.event.release.tag_name }}
-        run: gh release upload "$RELEASE_TAG" "${{ steps.artifact.outputs.jar }}" "${{ steps.artifact.outputs.jar }}.sha256"
+          RELEASE_TAG: ${{ steps.release.outputs.tag }}
+          RELEASE_JAR: ${{ steps.artifact.outputs.jar }}
+        run: |
+          gh release create "$RELEASE_TAG" \
+            "$RELEASE_JAR" "$RELEASE_JAR.sha256" \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --prerelease \
+            --latest=false \
+            --title "Echo Anchor ${RELEASE_TAG#v} (Fabric / Minecraft 26.3)" \
+            --notes-file .github/release-notes.md
 
-      - name: Create the same version on the existing unlisted Modrinth project
+      - name: Attach JAR and SHA256 to manually published GitHub Release
+        if: github.event_name == 'release'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_TAG: ${{ steps.release.outputs.tag }}
+          RELEASE_JAR: ${{ steps.artifact.outputs.jar }}
+        run: gh release upload "$RELEASE_TAG" "$RELEASE_JAR" "$RELEASE_JAR.sha256" --repo "$GITHUB_REPOSITORY"
+
+      - name: Conditionally publish the same JAR to existing unlisted Modrinth project
         env:
           MODRINTH_PROJECT_ID: ${{ vars.MODRINTH_PROJECT_ID }}
           MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
-          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          RELEASE_TAG: ${{ steps.release.outputs.tag }}
           RELEASE_JAR: ${{ steps.artifact.outputs.jar }}
         run: python3 .github/scripts/publish_modrinth.py

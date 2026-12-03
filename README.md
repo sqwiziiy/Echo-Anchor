@@ -139,7 +139,7 @@ Use **JDK 25+** and the included Gradle Wrapper:
 ./gradlew clean test build stageJar
 ```
 
-The distributable JAR is staged in `dist/`. The GitHub release workflow builds from the published release tag, verifies the artifact, and attaches the JAR and SHA-256 checksum. Publishing a normal commit to `main` does **not** create a release.
+The distributable JAR is staged in `dist/`. To create a new beta tag and GitHub prerelease through CI, open **Actions → Release → Run workflow** on `main`. The same run builds/tests the exact commit, verifies the JAR, creates the version tag and release, and attaches the JAR and SHA-256 checksum. If an existing GitHub Release is published manually, the workflow can build and attach its assets instead. Normal pushes to `main` never publish a release. The Modrinth upload runs only after its project ID and token are configured. Release notes for the next version are maintained in `.github/release-notes.md`.
 
 - **Mod ID:** `echo_anchor`
 - **Java package:** `com.mentality.echo_anchor`

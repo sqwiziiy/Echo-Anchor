@@ -13,9 +13,13 @@ from pathlib import Path
 api = "https://api.modrinth.com/v2"
 project_id = os.environ.get("MODRINTH_PROJECT_ID", "").strip()
 token = os.environ.get("MODRINTH_TOKEN", "")
-if not project_id or not token:
-    print("Modrinth upload skipped: configure both MODRINTH_PROJECT_ID and MODRINTH_TOKEN.")
+if not project_id and not token:
+    print("Modrinth upload skipped: set both MODRINTH_PROJECT_ID and MODRINTH_TOKEN.")
     raise SystemExit(0)
+if not project_id:
+    raise SystemExit("MODRINTH_TOKEN configured but MODRINTH_PROJECT_ID missing; set the ID or slug of your existing unlisted Modrinth project")
+if not token:
+    raise SystemExit("MODRINTH_PROJECT_ID configured but MODRINTH_TOKEN missing; set the VERSION_CREATE-scoped token as an Actions secret")
 
 tag = os.environ["RELEASE_TAG"]
 version = tag.removeprefix("v")
@@ -26,7 +30,7 @@ sha512 = hashlib.sha512(payload).hexdigest()
 
 def request(url, method="GET", data=None, content_type="application/json"):
     headers = {
-        "User-Agent": "sqwiziiy/echo-anchor/release-automation",
+        "User-Agent": "sqwiziiy/Echo-Anchor/release-automation",
         "Authorization": token,
     }
     if data is not None:
@@ -60,7 +64,7 @@ if status == 200:
 metadata = {
     "name": f"Echo Anchor {version}",
     "version_number": version,
-    "changelog": f"See https://github.com/sqwiziiy/echo-anchor/releases/tag/{tag}",
+    "changelog": f"See https://github.com/sqwiziiy/Echo-Anchor/releases/tag/{tag}",
     "dependencies": [{"project_id": "P7dR8mSH", "dependency_type": "required"}],
     "game_versions": ["26.3"],
     "version_type": "beta" if "-" in version else "release",

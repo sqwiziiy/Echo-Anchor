@@ -44,6 +44,13 @@ jobs:
           ref: ${{ inputs.release_tag }}
           persist-credentials: false
 
+      - name: Check out current publication script without changing the release checkout
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          path: .current-publisher
+          persist-credentials: false
+
       - name: Verify release metadata and download existing release assets
         id: release
         env:
@@ -89,4 +96,4 @@ jobs:
           MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
           RELEASE_TAG: ${{ inputs.release_tag }}
           RELEASE_JAR: ${{ steps.artifact.outputs.jar }}
-        run: python3 .github/scripts/publish_modrinth.py
+        run: python3 .current-publisher/.github/scripts/publish_modrinth.py
